@@ -48,13 +48,13 @@ jobs:
       - name: Ask the VPM listing to rebuild
         # Needs the repository variable VPM_LISTING_REPO (owner/repo) and the secret VPM_LISTING_TOKEN
         # (a fine-grained PAT with contents: read/write on the listing repository). Without them the
-        # listing still picks the release up on its schedule.
+        # release reaches the listing only when its Publish listing workflow is run by hand.
         env:
           GH_TOKEN: ${{ secrets.VPM_LISTING_TOKEN }}
           LISTING: ${{ vars.VPM_LISTING_REPO }}
         run: |
           if [ -z "$LISTING" ] || [ -z "$GH_TOKEN" ]; then
-            echo "VPM_LISTING_REPO / VPM_LISTING_TOKEN not set; the listing will rebuild on its schedule"; exit 0
+            echo "::warning::VPM_LISTING_REPO / VPM_LISTING_TOKEN not set; run Publish listing in the listing repository by hand"; exit 0
           fi
           gh api "repos/$LISTING/dispatches" -f event_type=package-released \
             -F 'client_payload[repository]=${{ github.repository }}' -F 'client_payload[tag]='"$GITHUB_REF_NAME"
