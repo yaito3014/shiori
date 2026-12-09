@@ -3,6 +3,20 @@
 リリースごとに、使う人向けの言葉で書いています。開発者向けの詳細は各リリースの GitHub Releases にあります。
 Each release is described for the people who use it. The developer-level detail is in the GitHub release notes.
 
+## [Unreleased]
+
+### 日本語
+
+- Unity でまだ保存されていない変更（マテリアルの色やアニメーターの編集など）があると、Shiori の画面の上に
+  お知らせを出すようにしました。Ctrl+S ではシーン以外の変更が書き出されないことがあり、一覧に出ないので
+  記録されないように見えていました。Shiori の「保存」は、これまでどおり先に書き出してから記録します。
+
+### English
+
+- Shiori now shows a notice at the top when Unity holds edits that are not written to disk yet (a material color, an
+  animator edit). Ctrl+S may leave such edits in memory, so they were missing from the change list and looked
+  unrecorded. Shiori's 保存 still writes them out before recording, as before.
+
 ## [0.6.0] - 2026-10-15
 
 ### 日本語
