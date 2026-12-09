@@ -37,7 +37,7 @@ namespace Shiori.Editor
             return true;
         }
 
-        private static List<Scene> DirtyScenesWithPath()
+        internal static List<Scene> DirtyScenesWithPath()
         {
             var result = new List<Scene>();
             for (var i = 0; i < SceneManager.sceneCount; i++)
