@@ -12,6 +12,7 @@
         <ui:VisualElement name="lock-banner" class="shiori-lock-banner">
             <ui:Label name="lock-message" class="shiori-lock-message" />
         </ui:VisualElement>
+        <ui:Label name="unsaved-notice" class="shiori-notice shiori-unsaved-notice shiori-hidden" />
         <ui:VisualElement name="content" class="shiori-content" />
     </ui:VisualElement>
 </ui:UXML>

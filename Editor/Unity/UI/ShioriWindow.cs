@@ -28,8 +28,10 @@ namespace Shiori.Editor
         private VisualElement _lockBanner;
         private Label _lockMessage;
         private VisualElement _content;
+        private Label _unsavedNotice;
         private int _refreshGeneration;
         private IVisualElementScheduledItem _scheduledStatusRefresh;
+        private IVisualElementScheduledItem _scheduledUnsavedCheck;
 
         // Survive domain reloads (F6).
         [SerializeField] private string _selectedHash;
@@ -53,6 +55,7 @@ namespace Shiori.Editor
             GitActivity.Changed += OnGitActivityChanged;
             EditorApplication.projectChanged += OnProjectChanged;
             AssetSaveWatcher.AssetsSaved += OnProjectChanged;
+            UnsavedEdits.Changed += OnUnsavedEditsChanged;
             ShioriSettingsEvents.Changed += OnSettingsChanged;
         }
 
@@ -60,6 +63,7 @@ namespace Shiori.Editor
         {
             _refreshGeneration++;
             ShioriSettingsEvents.Changed -= OnSettingsChanged;
+            UnsavedEdits.Changed -= OnUnsavedEditsChanged;
             AssetSaveWatcher.AssetsSaved -= OnProjectChanged;
             EditorApplication.projectChanged -= OnProjectChanged;
             GitActivity.Changed -= OnGitActivityChanged;
@@ -97,6 +101,7 @@ namespace Shiori.Editor
             _lockBanner = rootVisualElement.Q<VisualElement>("lock-banner");
             _lockMessage = rootVisualElement.Q<Label>("lock-message");
             _content = rootVisualElement.Q<VisualElement>("content");
+            _unsavedNotice = rootVisualElement.Q<Label>("unsaved-notice");
 
             ApplyLock(_guard != null ? _guard.Current : LockReason.None);
             Refresh();
@@ -106,6 +111,7 @@ namespace Shiori.Editor
         {
             if (_mainView == null) return;
             RenderHeader();
+            RenderUnsavedNotice();
             _mainView.RefreshAll();
         }
 
@@ -139,8 +145,32 @@ namespace Shiori.Editor
                 _scheduledStatusRefresh = null;
                 if (_mainView == null) return;
                 RenderHeader();
+                RenderUnsavedNotice();
                 _mainView.RefreshStatus();
             }).StartingIn(500);
+        }
+
+        /// <summary>Change events come per edit (every step of a slider drag); check a moment after they stop.</summary>
+        private void OnUnsavedEditsChanged()
+        {
+            if (_mainView == null || _scheduledUnsavedCheck != null) return;
+            _scheduledUnsavedCheck = rootVisualElement.schedule.Execute(() =>
+            {
+                _scheduledUnsavedCheck = null;
+                RenderUnsavedNotice();
+            }).StartingIn(300);
+        }
+
+        /// <summary>
+        /// Edits still in Unity's memory are not files yet, so the change list cannot show them.
+        /// Shiori's own operations write them first; the notice says so.
+        /// </summary>
+        private void RenderUnsavedNotice()
+        {
+            if (_unsavedNotice == null) return;
+            var show = _mainView != null && UnsavedEdits.Any();
+            _unsavedNotice.text = show ? L10n.Tr(UnsavedNoticeKey(_session.User.EffectiveMode)) : string.Empty;
+            _unsavedNotice.EnableInClassList(HiddenClass, !show);
         }
 
         /// <summary>Switches between かんたん and 詳細, remembering the choice in UserSettings/Shiori.json.</summary>
@@ -176,6 +206,7 @@ namespace Shiori.Editor
             if (_content == null) return;
             _mainView = null;
             _modeBar.EnableInClassList(HiddenClass, true);
+            RenderUnsavedNotice();
             _content.Clear();
             var loading = new Label(L10n.Tr("status.loading"));
             loading.AddToClassList("shiori-loading");
@@ -235,6 +266,7 @@ namespace Shiori.Editor
                 detail.SelectionChanged += path => _selectedPath = path;
                 _content.Add(detail);
                 _mainView = detail;
+                RenderUnsavedNotice();
                 detail.RefreshAll();
                 return;
             }
@@ -246,6 +278,7 @@ namespace Shiori.Editor
             view.DraftChanged += message => _draftMessage = message;
             _content.Add(view);
             _mainView = view;
+            RenderUnsavedNotice();
             view.RefreshAll();
         }
 
@@ -253,6 +286,7 @@ namespace Shiori.Editor
         {
             if (_content == null) return;
             _mainView = null;
+            RenderUnsavedNotice();
             _content.Clear();
             var label = new Label(message);
             label.AddToClassList("shiori-error");
@@ -278,6 +312,11 @@ namespace Shiori.Editor
             _lockMessage.text = locked ? L10n.Tr(MessageKey(reason)) : string.Empty;
             _content.SetEnabled(!locked);
             _content.EnableInClassList(ContentLockedClass, locked);
+        }
+
+        internal static string UnsavedNoticeKey(UiMode mode)
+        {
+            return mode == UiMode.Detail ? "unsaved.detail" : "unsaved.simple";
         }
 
         internal static string MessageKey(LockReason reason)

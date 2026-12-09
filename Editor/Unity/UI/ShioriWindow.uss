@@ -22,6 +22,10 @@
     flex-shrink: 1;
 }
 
+.shiori-notice.shiori-unsaved-notice {
+    margin: 6px 6px 0 6px;
+}
+
 .shiori-content {
     flex-grow: 1;
     min-height: 0;
